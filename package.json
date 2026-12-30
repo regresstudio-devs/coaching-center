@@ -1,0 +1,14 @@
+{
+  "name": "acceleron-academy-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ACCELERON Coaching Academy website with a lightweight Node.js static server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
