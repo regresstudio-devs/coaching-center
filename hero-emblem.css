@@ -1,0 +1,110 @@
+/* Layered 3D hero emblem. Load after styles.css. */
+.emblem3d.hero-photo {
+    width: min(92%, 520px);
+    aspect-ratio: 1040 / 1060;
+    height: auto;
+    perspective: 1400px;
+    touch-action: pan-y
+}
+
+.emblem3d-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transform: rotateX(5deg) rotateY(-12deg)
+}
+
+.emblem3d-stage img,
+.emblem3d-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    transform: translateZ(var(--z));
+    backface-visibility: hidden
+}
+
+.motion .emblem3d-stage canvas {
+    will-change: transform, opacity
+}
+
+/* Next section, held inside the pinned hero until the photo opens (added by app.js). */
+.motion .hero-track>.hero {
+    position: sticky
+}
+
+.motion .hero .source-image-band.hero-reveal {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 10;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    margin: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    overflow: hidden;
+    isolation: isolate;
+    background: transparent
+}
+
+.motion .hero .source-image-band.hero-reveal {
+    clip-path: inset(0)
+        /* keeps the fixed photo inside this section; works on iOS, unlike background-attachment */
+}
+
+.hero-reveal .band-bg {
+    position: fixed;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    background: linear-gradient(rgba(12, 12, 14, .55), rgba(12, 12, 14, .55)), #28282a url("images/hero-background-bw.webp") center / cover no-repeat
+}
+
+.hero-reveal strong {
+    opacity: 0;
+    /* hidden until GSAP reveals it inline; stays hidden if GSAP drops its styles */
+    visibility: hidden;
+    will-change: transform, opacity
+}
+
+.scroll-progress span {
+    width: 100%;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    transition: none
+}
+
+/* "Start early" band only exists inside the scroll transition (app.js adds .hero-reveal). */
+.source-image-band:not(.hero-reveal) {
+    display: none
+}
+
+/* Weak devices: a still, flat emblem (no 3D layer stack) */
+.lite .emblem3d-stage {
+    transform: none;
+    transform-style: flat
+}
+
+.lite .emblem3d-stage img,
+.lite .emblem3d-stage canvas {
+    transform: none
+}
+
+.lite .path-card,
+.lite .achiever-image,
+.lite .scholar-visual>img {
+    box-shadow: none
+}
+
+.lite .mobile-menu {
+    box-shadow: none
+}
