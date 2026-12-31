@@ -4,7 +4,7 @@
     aspect-ratio: 1040 / 1060;
     height: auto;
     perspective: 1400px;
-    touch-action: pan-y
+    touch-action: pan-y;
 }
 
 .emblem3d-stage {
@@ -12,7 +12,14 @@
     width: 100%;
     height: 100%;
     transform-style: preserve-3d;
-    transform: rotateX(5deg) rotateY(-12deg)
+    transform: rotateX(5deg) rotateY(-12deg);
+}
+
+.hero-art {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
 }
 
 .emblem3d-stage img,
@@ -31,51 +38,6 @@
     will-change: transform, opacity
 }
 
-/* Next section, held inside the pinned hero until the photo opens (added by app.js). */
-.motion .hero-track>.hero {
-    position: sticky
-}
-
-.motion .hero .source-image-band.hero-reveal {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    z-index: 10;
-    width: 100%;
-    height: 100vh;
-    height: 100lvh;
-    margin: 0;
-    display: grid;
-    place-content: center;
-    text-align: center;
-    overflow: hidden;
-    isolation: isolate;
-    background: transparent
-}
-
-.motion .hero .source-image-band.hero-reveal {
-    clip-path: inset(0)
-        /* keeps the fixed photo inside this section; works on iOS, unlike background-attachment */
-}
-
-.hero-reveal .band-bg {
-    position: fixed;
-    z-index: -1;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100vh;
-    height: 100lvh;
-    background: linear-gradient(rgba(12, 12, 14, .55), rgba(12, 12, 14, .55)), #28282a url("images/hero-background-bw.webp") center / cover no-repeat
-}
-
-.hero-reveal strong {
-    opacity: 0;
-    /* hidden until GSAP reveals it inline; stays hidden if GSAP drops its styles */
-    visibility: hidden;
-    will-change: transform, opacity
-}
-
 .scroll-progress span {
     width: 100%;
     transform-origin: 0 50%;
@@ -83,9 +45,89 @@
     transition: none
 }
 
-/* "Start early" band only exists inside the scroll transition (app.js adds .hero-reveal). */
-.source-image-band:not(.hero-reveal) {
-    display: none
+/* The start-early band is intentionally static; the hero no longer pins or scrubs on scroll. */
+.source-image-band {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    background: var(--blue);
+    opacity: 1;
+    transform: none;
+    isolation: isolate
+}
+
+.source-image-band.reveal-band {
+    overflow: hidden
+}
+
+.source-image-band.reveal-band::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: #28282a;
+    transform-origin: bottom center;
+    transform: scaleY(1);
+    transition: transform 1.25s cubic-bezier(.76, 0, .24, 1)
+}
+
+.source-image-band.reveal-band > strong {
+    position: relative;
+    z-index: 2;
+    transform: translateX(-125%);
+    transition: transform 1.25s cubic-bezier(.22, 1, .36, 1)
+}
+
+.source-image-band.reveal-band.is-visible {
+    opacity: 1
+}
+
+.source-image-band.reveal-band.is-visible::before {
+    transform: scaleY(0)
+}
+
+.source-image-band.reveal-band.is-visible > strong {
+    transform: none
+}
+
+.method-card.method-card-reveal {
+    opacity: 0;
+    transform: translateY(150px) scale(.86);
+    transition: opacity .8s ease, transform .95s cubic-bezier(.22, 1, .36, 1);
+}
+
+.method-track.is-visible .method-card.method-card-reveal {
+    opacity: 1;
+    transform: none
+}
+
+.method-track.is-visible .method-card:nth-child(2) { transition-delay: .08s }
+.method-track.is-visible .method-card:nth-child(3) { transition-delay: .16s }
+.method-track.is-visible .method-card:nth-child(4) { transition-delay: .24s }
+
+@media (prefers-reduced-motion: reduce) {
+    .source-image-band {
+        opacity: 1;
+        transform: none;
+        clip-path: none;
+        transition: none
+    }
+
+    .source-image-band.reveal-band::before {
+        transform: scaleY(0);
+        transition: none
+    }
+
+    .source-image-band.reveal-band > strong {
+        transform: none;
+        transition: none
+    }
+
+    .method-card.method-card-reveal {
+        opacity: 1;
+        transform: none;
+        transition: none
+    }
 }
 
 /* Weak devices: a still, flat emblem (no 3D layer stack) */
@@ -107,4 +149,137 @@
 
 .lite .mobile-menu {
     box-shadow: none
+}
+
+/* Keep the layered mark as a small, quiet detail in the hero corner. */
+@media (min-width: 801px) {
+    .hero-art {
+        position: absolute;
+        top: 18px;
+        right: var(--gutter);
+        width: min(42vw, 500px);
+        height: auto;
+        min-height: 0;
+        pointer-events: auto;
+        align-items: flex-end;
+    }
+
+    .emblem3d.hero-photo {
+        width: min(78%, 300px);
+        margin-left: auto;
+        margin-right: 8rem;
+    }
+
+    .hero-coach-card {
+        width: min(100%, 500px);
+    }
+}
+
+@media (min-width: 801px) and (max-width: 1100px) {
+    .hero-art {
+        width: min(34vw, 310px);
+        top: 12px;
+    }
+
+    .emblem3d.hero-photo {
+        width: min(72%, 220px);
+    }
+
+    .hero-coach-card {
+        width: 100%;
+    }
+}
+
+@media (min-width: 1101px) {
+    .hero-art {
+        width: min(50vw, 620px);
+    }
+
+    .hero-coach-card {
+        width: 100%;
+    }
+}
+
+/* On narrow screens, keep the mark small and right-aligned without pushing the copy wide. */
+@media (max-width: 800px) {
+    .hero-art {
+        position: absolute;
+        top: 14px;
+        right: calc(var(--gutter) + clamp(14px, 4vw, 24px));
+        z-index: 3;
+        width: min(44vw, 240px);
+        height: auto;
+        min-height: 0;
+        margin-top: 0;
+        align-items: flex-end;
+    }
+
+    .hero-copy {
+        padding-right: min(30vw, 150px);
+    }
+
+    .hero .emblem3d.hero-photo {
+        width: min(100%, 170px);
+        margin-inline: 0;
+    }
+
+    .hero-coach-card {
+        width: 100%;
+        padding: 14px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 12px;
+        border-radius: 16px;
+    }
+
+    .hero-coach-card.after-hero {
+        position: relative;
+        width: calc(100% - (var(--gutter) * 2));
+        margin: 0 var(--gutter) 42px;
+        padding: 18px;
+    }
+
+    .hero-coach-card .coach-card-image {
+        border-radius: 10px;
+    }
+}
+
+/* Keep the method-card row contained; the cards animate as a group, not as a horizontal track. */
+@media (min-width: 1001px) {
+    .motion .method-track {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+        min-width: 0;
+        padding-right: 0;
+    }
+
+    .motion .method-card {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+/* The mobile method cards stack cleanly; no trailing card can escape the viewport. */
+@media (max-width: 1000px) {
+    .motion .method-track {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 560px) {
+    .motion .method-track {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        overflow: visible;
+        margin-inline: 0;
+        padding: 0;
+    }
+
+    .motion .method-track > .method-card {
+        flex: none;
+        width: 100%;
+        max-width: 100%;
+    }
 }

@@ -35,6 +35,32 @@
   new ResizeObserver(measure).observe(document.body);
   addEventListener('resize', measure);
 
+  /* The start-early band gets one simple reveal when it enters the viewport. */
+  const earlyBand = $('.source-image-band');
+  if (earlyBand) {
+    earlyBand.classList.add('reveal-band');
+    if (reduced) earlyBand.classList.add('is-visible');
+    else new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('is-visible');
+    }), { threshold: .2 }).observe(earlyBand);
+  }
+
+  /* On small screens the coach card follows the hero instead of overlaying it. */
+  const coachCard = $('.hero-coach-card'), heroArt = $('.hero-art');
+  const placeCoachCard = () => {
+    if (!coachCard || !heroArt || !earlyBand) return;
+    const small = matchMedia('(max-width: 800px)').matches;
+    if (small && !coachCard.classList.contains('after-hero')) {
+      earlyBand.before(coachCard);
+      coachCard.classList.add('after-hero');
+    } else if (!small && coachCard.classList.contains('after-hero')) {
+      heroArt.append(coachCard);
+      coachCard.classList.remove('after-hero');
+    }
+  };
+  placeCoachCard();
+  addEventListener('resize', placeCoachCard);
+
   // session status in words, from the dates in the page (academy time)
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   $$('.session-row').forEach(row => {
@@ -45,11 +71,52 @@
     $('.announcement>span').textContent = `${name} in progress, ends ${ends}`;
   });
 
-  /* Without GSAP, or with reduced motion, the page stays fully visible and static. */
-  if (reduced || !window.gsap || !window.ScrollTrigger) return;
+  /* Keep section copy static; only section surfaces and the dedicated Start early reveal move. */
+  const sectionMotion = true;
+  if (!sectionMotion || reduced || !window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true }); // mobile toolbars must not re-measure the pins
   document.documentElement.classList.add('motion');
+
+  $$('.belief,.achievers,.method,.course,.contact').forEach(section => gsap.fromTo(section,
+    { clipPath: 'inset(0% 12% 0% 12% round 48px)', y: 54, scale: .96 },
+    { clipPath: 'inset(0% 0% 0% 0% round 0px)', y: 0, scale: 1, ease: 'none', scrollTrigger: {
+      trigger: section,
+      start: 'top bottom',
+      end: 'top 30%',
+      scrub: 1,
+      invalidateOnRefresh: true
+    }}
+  ));
+
+  const pathCards = $$('.path-card'), pathGrid = $('.path-grid');
+  if (pathGrid && pathCards.length) gsap.from(pathCards, {
+    x: i => pathGrid.clientWidth / 2 - pathCards[i].offsetLeft + pathGrid.offsetLeft - pathCards[i].offsetWidth / 2,
+    y: 220,
+    scale: .82,
+    rotate: i => (i - 1.5) * 14,
+    stagger: .06,
+    ease: 'power2.out',
+    scrollTrigger: {
+      trigger: pathGrid,
+      start: 'top 95%',
+      end: 'top 35%',
+      scrub: 1,
+      invalidateOnRefresh: true
+    }
+  });
+
+  const methodCards = $$('.method-card'), methodTrack = $('.method-track');
+  if (methodTrack && methodCards.length) {
+    methodCards.forEach(card => card.classList.add('method-card-reveal'));
+    new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('is-visible');
+    }), { threshold: .18 }).observe(methodTrack);
+  }
+
+  /* Text and component-level animations intentionally stay disabled below. */
+  ScrollTrigger.refresh();
+  return;
 
   /* ---------- smooth scroll, driven by GSAP's clock ---------- */
   let lenis;
@@ -106,80 +173,8 @@
   const special = '.display,.statement,.contact-title,.ambition-copy h2,.ambition-copy p,.achiever-image,.hero .reveal';
   $$(special).forEach(el => el.classList.remove('reveal'));
 
-  /* ---------- 1. hero: letters launch in, then the title splits apart on scroll ---------- */
-  const title = $('.hero-title');
-  title.setAttribute('aria-label', 'Make your ambition accelerate.');
-  const chars = split(title, true);
-  gsap.timeline({ defaults: { ease: 'expo.out' } })
-    .from(chars, { yPercent: 110, rotateX: -80, autoAlpha: 0, duration: 1.2, stagger: .028 })
-    .from('.hero-photo', { autoAlpha: 0, y: 24, duration: 1 }, .15)
-    .from('.hero .eyebrow,.hero-lead,.hero-actions,.hero-meta', { y: 30, autoAlpha: 0, stagger: .1, duration: .9 }, .5)
-;
-
+  /* ---------- 1. hero: one calm entrance, with no scroll choreography ---------- */
   const mm = gsap.matchMedia();
-
-  /* Transition 1: emblem glides to the centre, its layers fly at the viewer one by one,
-     then the next section irises out from the middle and settles back. */
-  const hero = $('.hero'), art = $('.hero-art'), band = $('.source-image-band');
-  if (band) {
-    hero.append(band);
-    band.classList.add('hero-reveal');
-    // Fixed to the screen and clipped by the band, so the photo stays put while the section scrolls.
-    const photo = document.createElement('i');
-    photo.className = 'band-bg';
-    band.prepend(photo);
-    // CSS sticky holds the hero instead of a JavaScript pin, so nothing jumps when scrolling back.
-    const track = document.createElement('div');
-    track.className = 'hero-track';
-    hero.before(track); track.append(hero);
-    let top = 0;
-    const distance = () => innerHeight * 2.4;
-    const layout = () => {
-      const natural = track.getBoundingClientRect().top + scrollY;
-      top = Math.min(natural, innerHeight - hero.offsetHeight);
-      hero.style.top = `${top}px`;
-      track.style.height = `${hero.offsetHeight + distance()}px`;
-    };
-    layout();
-    ScrollTrigger.addEventListener('refreshInit', layout);
-    // How far the emblem must travel so its centre meets the screen's centre while the hero is held.
-    const toX = () => hero.offsetWidth / 2 - (art.offsetLeft + art.offsetWidth / 2);
-    const toY = () => innerHeight / 2 - top - (art.offsetTop + art.offsetHeight / 2);
-    const stage = $('.emblem3d-stage');
-    // Draw each SVG layer into a canvas once, so scrolling never has to redraw the vectors.
-    const size = Math.round(Math.min(1040, stage.clientWidth * Math.min(devicePixelRatio || 1, lite ? 1.25 : 2)));
-    const layers = $$('img', stage).map(img => {
-      const canvas = document.createElement('canvas');
-      canvas.width = size; canvas.height = Math.round(size * 1060 / 1040);
-      canvas.style.cssText = img.style.cssText;
-      img.after(canvas);
-      const paint = () => { canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); img.remove(); };
-      img.decode().then(paint, () => canvas.remove()); // if decoding fails, keep the image
-      return canvas;
-    }).reverse(); // front layer leaves first
-    // While the scroll sequence is running, hover and idle sway are switched off.
-    // Follows the animation itself (not the scrollbar), so hover stays off until the rewind has landed.
-    const lock = function () { stage.toggleAttribute('data-locked', this.progress() > .002); };
-    gsap.timeline({
-      defaults: { ease: 'none' },
-      onUpdate: lock,
-      scrollTrigger: {
-        trigger: track,
-        start: () => track.getBoundingClientRect().top + scrollY - top,
-        end: () => '+=' + distance(),
-        scrub: lenis ? true : .5, invalidateOnRefresh: true
-      }
-    })
-      .fromTo('.hero-copy', { x: 0, autoAlpha: 1 }, { x: -80, autoAlpha: 0, duration: .3, ease: 'sine.inOut' }, 0)
-      .fromTo(art, { x: 0, y: 0, scale: 1 }, { x: toX, y: toY, scale: 1.1, force3D: true, duration: .5, ease: 'sine.inOut' }, 0)
-      .fromTo(layers, { scale: 1 }, { scale: 5, force3D: true, duration: .36, stagger: .09, ease: 'sine.inOut' }, .5)
-      .fromTo(layers, { opacity: 1 }, { opacity: .001, duration: .16, stagger: .09 }, .7)
-      .fromTo(photo, lite ? { opacity: 0 } : { clipPath: 'circle(0% at 50% 50%)' },
-        { ...(lite ? { opacity: 1 } : { clipPath: 'circle(75% at 50% 50%)' }), duration: .36, ease: 'sine.inOut' }, 1.08)
-      .fromTo($('strong', band), { scale: 2.2, autoAlpha: 0 },
-        { scale: 1, autoAlpha: 1, duration: .3, ease: 'sine.inOut' }, 1.24)
-      .to({}, { duration: .04 });
-  }
 
   // These repaint on every scrolled frame, so weak devices get the plain, fully visible text.
   if (!lite) {
